@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff1e6">
+  <meta name="description" content="YouTube 동영상 링크에서 오디오를 추출해 MP3 파일로 저장하세요.">
+  <title>트랙아웃 · YouTube MP3 변환</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./config.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="./" aria-label="트랙아웃 홈">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      트랙아웃
+    </a>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <h1 id="page-title">유튜브 영상에서<br> <span>소리만 MP3로.</span></h1>
+        <p>동영상 링크를 넣고 오디오를 저장하세요.</p>
+      </div>
+      <div class="signal" aria-hidden="true">
+        <div class="signal-bars">
+          <i style="--level: 8%"></i><i style="--level: 16%"></i><i style="--level: 30%"></i><i style="--level: 22%"></i>
+          <i style="--level: 44%"></i><i style="--level: 65%"></i><i style="--level: 43%"></i><i style="--level: 72%"></i>
+          <i style="--level: 100%"></i><i style="--level: 63%"></i><i style="--level: 83%"></i><i style="--level: 48%"></i>
+          <i style="--level: 30%"></i><i style="--level: 56%"></i><i style="--level: 75%"></i><i style="--level: 38%"></i>
+          <i style="--level: 26%"></i><i style="--level: 34%"></i><i style="--level: 18%"></i><i style="--level: 10%"></i>
+        </div>
+      </div>
+    </section>
+
+    <section class="converter" aria-label="YouTube 링크 변환기">
+      <form id="converter-form" novalidate>
+        <label for="video-url">YouTube 링크</label>
+        <div class="form-row">
+          <div class="url-field">
+            <span class="link-icon" aria-hidden="true"></span>
+            <input id="video-url" name="url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="2048" aria-describedby="url-hint" placeholder="https://youtu.be/…" required>
+            <button id="paste-button" class="paste-button" type="button" hidden>붙여넣기</button>
+          </div>
+          <button id="convert-button" class="convert-button" type="submit">
+            <span class="button-symbol" aria-hidden="true"></span>
+            <span id="button-label">MP3로 변환</span>
+          </button>
+        </div>
+        <div class="form-meta">
+          <p id="url-hint">일반 영상, Shorts, 라이브 다시보기 링크</p>
+          <span class="output-format" lang="en">MP3 <span aria-hidden="true">·</span> 192 kbps</span>
+        </div>
+      </form>
+
+      <p id="status" class="status" role="status"></p>
+      <p id="error" class="error" role="alert"></p>
+      <div id="result" class="result" hidden>
+        <div>
+          <p class="result-title">MP3 변환 완료</p>
+          <p id="result-name" class="result-name"></p>
+        </div>
+        <a id="download-link" class="download-link" download>MP3 다운로드 <span aria-hidden="true">↓</span></a>
+      </div>
+      <noscript><p class="noscript">변환하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+    </section>
+
+    <footer class="site-footer">
+      <p>다운로드와 변환이 허용된 영상에 사용하세요.</p>
+    </footer>
+  </main>
+</body>
+</html>
