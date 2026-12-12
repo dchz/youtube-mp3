@@ -19,7 +19,8 @@ PROJECT = Path(__file__).resolve().parent
 VENV = PROJECT / ".venv"
 HOST = "127.0.0.1"
 PORT = 8787
-LOCAL_URL = f"http://{HOST}:{PORT}/"
+LOCAL_AUTHORITY = f"localhost:{PORT}"
+LOCAL_URL = f"http://{LOCAL_AUTHORITY}/"
 PAGES_ORIGIN = "https://dchz.github.io"
 
 
@@ -36,6 +37,11 @@ def server_status():
             title = "<title>트랙아웃 · YouTube MP3 변환</title>".encode()
             if page.status != 200 or title not in page.read(16384):
                 return "other"
+
+            connection.request("GET", "/health", headers={"Host": LOCAL_AUTHORITY})
+            local_health = connection.getresponse()
+            if local_health.status != 200 or json.loads(local_health.read(4096)) != {"status": "ok"}:
+                return "old"
 
             connection.request("OPTIONS", "/api/convert", headers={
                 "Origin": PAGES_ORIGIN,

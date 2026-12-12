@@ -14,9 +14,11 @@ const downloadLink = document.querySelector('#download-link');
 
 const youtubeHosts = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);
 const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
-const localOrigin = 'http://127.0.0.1:8787';
+const localOrigin = 'http://localhost:8787';
+const loopbackApiOrigin = 'http://127.0.0.1:8787';
 const apiBase = window.APP_CONFIG?.apiBase?.trim().replace(/\/+$/, '') ?? '';
-const usesLocalApi = apiBase === localOrigin && location.origin !== localOrigin;
+const isLocalPage = location.origin === localOrigin || location.origin === loopbackApiOrigin;
+const usesLocalApi = apiBase === loopbackApiOrigin && !isLocalPage;
 let downloadUrl;
 
 function getVideoId(value) {
@@ -129,7 +131,7 @@ bitrateSelect?.addEventListener('change', resetFeedback);
 
 if (usesLocalApi) localNote.hidden = false;
 
-if (location.origin === localOrigin) {
+if (isLocalPage) {
   const params = new URLSearchParams(location.search);
   const videoId = params.get('video') ?? '';
   if (videoIdPattern.test(videoId)) {

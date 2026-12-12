@@ -33,7 +33,8 @@ CONVERSION_TIMEOUT_SECONDS = positive_setting("CONVERSION_TIMEOUT_SECONDS", 110)
 DEFAULT_MP3_BITRATE = 192
 MP3_BITRATES = (192, 256, 320)
 PERSONAL_MODE = os.getenv("TRACKOUT_PERSONAL_MODE") == "1"
-LOCAL_ORIGIN = "http://127.0.0.1:8787"
+LOCAL_HOSTS = ("localhost", "127.0.0.1")
+LOCAL_ORIGINS = tuple(f"http://{host}:8787" for host in LOCAL_HOSTS)
 ALLOWED_ORIGINS = [
     origin.strip().rstrip("/")
     for origin in os.getenv("ALLOWED_ORIGINS", "").split(",")
@@ -54,7 +55,7 @@ logger = logging.getLogger("uvicorn.error")
 
 api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 if PERSONAL_MODE:
-    api.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
+    api.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS)
 
 
 def youtube_video_id(url: str) -> str:
@@ -235,7 +236,7 @@ def health() -> dict[str, str]:
 @api.post("/api/convert", response_class=FileResponse)
 async def convert(request: Request) -> FileResponse:
     origin = request.headers.get("origin")
-    if PERSONAL_MODE and origin and origin != LOCAL_ORIGIN and origin not in ALLOWED_ORIGINS:
+    if PERSONAL_MODE and origin and origin not in LOCAL_ORIGINS and origin not in ALLOWED_ORIGINS:
         raise HTTPException(403, "트랙아웃 페이지에서 이 PC의 변환 서버를 사용해 주세요.")
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
         raise HTTPException(415, "요청은 JSON 형식이어야 해요.")
