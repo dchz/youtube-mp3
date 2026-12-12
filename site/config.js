@@ -1,4 +1,5 @@
 window.APP_CONFIG = {
-  // Set the public HTTPS API URL here when publishing the site separately.
-  apiBase: '',
+  apiBase: location.protocol === 'https:' && location.hostname.endsWith('.github.io')
+    ? 'http://127.0.0.1:8787'
+    : '',
 };

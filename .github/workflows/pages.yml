@@ -25,30 +25,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
-      - name: Configure the conversion API
-        env:
-          API_BASE: ${{ vars.API_BASE }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          from urllib.parse import urlsplit
-
-          base = os.environ['API_BASE'].strip().rstrip('/')
-          origin = urlsplit(base)
-          if (
-              origin.scheme != 'https'
-              or not origin.hostname
-              or origin.username is not None
-              or origin.path
-              or origin.query
-              or origin.fragment
-          ):
-              raise SystemExit('Set the API_BASE repository variable to your backend HTTPS origin.')
-          config = json.dumps({'apiBase': base})
-          Path('site/config.js').write_text(f'window.APP_CONFIG = {config};\n', encoding='utf-8')
-          PY
       - uses: actions/upload-pages-artifact@v4
         with:
           path: site

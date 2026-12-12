@@ -14,6 +14,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -29,6 +30,8 @@ def positive_setting(name: str, default: int) -> int:
 MAX_DURATION_SECONDS = positive_setting("MAX_DURATION_SECONDS", 900)
 MAX_CONCURRENT_JOBS = positive_setting("MAX_CONCURRENT_JOBS", 2)
 CONVERSION_TIMEOUT_SECONDS = positive_setting("CONVERSION_TIMEOUT_SECONDS", 110)
+PERSONAL_MODE = os.getenv("TRACKOUT_PERSONAL_MODE") == "1"
+LOCAL_ORIGIN = "http://127.0.0.1:8787"
 ALLOWED_ORIGINS = [
     origin.strip().rstrip("/")
     for origin in os.getenv("ALLOWED_ORIGINS", "").split(",")
@@ -48,6 +51,8 @@ jobs = threading.BoundedSemaphore(MAX_CONCURRENT_JOBS)
 logger = logging.getLogger("uvicorn.error")
 
 api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+if PERSONAL_MODE:
+    api.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
 
 
 def youtube_video_id(url: str) -> str:
@@ -220,6 +225,9 @@ def health() -> dict[str, str]:
 
 @api.post("/api/convert", response_class=FileResponse)
 async def convert(request: Request) -> FileResponse:
+    origin = request.headers.get("origin")
+    if PERSONAL_MODE and origin and origin != LOCAL_ORIGIN and origin not in ALLOWED_ORIGINS:
+        raise HTTPException(403, "트랙아웃 페이지에서 이 PC의 변환 서버를 사용해 주세요.")
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
         raise HTTPException(415, "요청은 JSON 형식이어야 해요.")
 

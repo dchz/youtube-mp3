@@ -5,11 +5,17 @@ const convertButton = document.querySelector('#convert-button');
 const buttonLabel = document.querySelector('#button-label');
 const statusMessage = document.querySelector('#status');
 const errorMessage = document.querySelector('#error');
+const localNote = document.querySelector('#local-note');
+const localFallback = document.querySelector('#local-fallback');
 const result = document.querySelector('#result');
 const resultName = document.querySelector('#result-name');
 const downloadLink = document.querySelector('#download-link');
 
 const youtubeHosts = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);
+const videoIdPattern = /^[a-zA-Z0-9_-]{11}$/;
+const localOrigin = 'http://127.0.0.1:8787';
+const apiBase = window.APP_CONFIG?.apiBase?.trim().replace(/\/+$/, '') ?? '';
+const usesLocalApi = apiBase === localOrigin && location.origin !== localOrigin;
 let downloadUrl;
 
 function getVideoId(value) {
@@ -40,14 +46,17 @@ function getVideoId(value) {
     }
   }
 
-  return /^[a-zA-Z0-9_-]{11}$/.test(videoId ?? '') ? videoId : '';
+  return videoIdPattern.test(videoId ?? '') ? videoId : '';
 }
 
 function getApiEndpoint() {
-  const configuredBase = window.APP_CONFIG?.apiBase?.trim();
-  if (configuredBase) return `${configuredBase.replace(/\/+$/, '')}/api/convert`;
+  if (apiBase) return `${apiBase}/api/convert`;
   if (location.hostname.endsWith('.github.io') || location.protocol === 'file:') return '';
   return '/api/convert';
+}
+
+function getWatchUrl(videoId) {
+  return `https://www.youtube.com/watch?v=${videoId}`;
 }
 
 function setStatus(message, announceOnly = false) {
@@ -76,6 +85,8 @@ function resetFeedback() {
   urlInput.removeAttribute('aria-invalid');
   urlInput.setAttribute('aria-describedby', 'url-hint');
   errorMessage.textContent = '';
+  localFallback.hidden = true;
+  localFallback.removeAttribute('href');
   setStatus('');
   clearResult();
 }
@@ -112,6 +123,13 @@ function getFileName(disposition, videoId) {
 }
 
 urlInput.addEventListener('input', resetFeedback);
+
+if (usesLocalApi) localNote.hidden = false;
+
+if (location.origin === localOrigin) {
+  const videoId = new URLSearchParams(location.search).get('video') ?? '';
+  if (videoIdPattern.test(videoId)) urlInput.value = getWatchUrl(videoId);
+}
 
 if (navigator.clipboard?.readText) {
   pasteButton.hidden = false;
@@ -161,7 +179,8 @@ form.addEventListener('submit', async (event) => {
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: `https://www.youtube.com/watch?v=${videoId}` }),
+      body: JSON.stringify({ url: getWatchUrl(videoId) }),
+      ...(usesLocalApi && { targetAddressSpace: 'loopback', redirect: 'error' }),
     });
 
     if (!response.ok) {
@@ -189,7 +208,15 @@ form.addEventListener('submit', async (event) => {
     setStatus('MP3 변환을 완료했어요. 다운로드할 수 있어요.', true);
     downloadLink.click();
   } catch {
-    errorMessage.textContent = '변환 서버와 연결이 끊겼어요. 잠시 후 다시 시도해 주세요.';
+    if (usesLocalApi) {
+      errorMessage.textContent = '이 PC의 변환 서버에 연결하지 못했어요. 트랙아웃을 실행하고 브라우저에서 PC 연결 권한을 허용해 주세요.';
+      const fallbackUrl = new URL('/', localOrigin);
+      fallbackUrl.searchParams.set('video', videoId);
+      localFallback.href = fallbackUrl.href;
+      localFallback.hidden = false;
+    } else {
+      errorMessage.textContent = '변환 서버와 연결이 끊겼어요. 잠시 후 다시 시도해 주세요.';
+    }
   } finally {
     setPending(false);
     if (result.hidden) setStatus('');

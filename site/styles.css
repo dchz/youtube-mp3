@@ -366,6 +366,7 @@ button:focus-visible, a:focus-visible {
 }
 
 .download-link:hover { background: #3d5537; }
+.local-fallback { margin-top: 10px; }
 
 .site-footer {
   padding: 24px 0 40px;
