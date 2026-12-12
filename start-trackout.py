@@ -20,8 +20,8 @@ VENV = PROJECT / ".venv"
 HOST = "127.0.0.1"
 PORT = 8787
 LOCAL_AUTHORITY = f"localhost:{PORT}"
-LOCAL_URL = f"http://{LOCAL_AUTHORITY}/"
 PAGES_ORIGIN = "https://dchz.github.io"
+PAGES_URL = f"{PAGES_ORIGIN}/youtube-mp3/"
 
 
 def server_status():
@@ -97,8 +97,8 @@ def prepare_python():
 def launch():
     status = server_status()
     if status == "ready":
-        print(f"이미 실행 중인 트랙아웃을 엽니다. {LOCAL_URL}")
-        webbrowser.open(LOCAL_URL)
+        print(f"이미 실행 중인 트랙아웃을 엽니다. {PAGES_URL}")
+        webbrowser.open(PAGES_URL)
         return 0
     if status == "old":
         raise RuntimeError(f"이전 트랙아웃이 포트 {PORT}에서 실행 중입니다. 해당 창에서 Ctrl+C로 종료한 뒤 다시 시작해 주세요.")
@@ -126,8 +126,8 @@ def launch():
                 deadline = time.monotonic() + 15
                 while time.monotonic() < deadline and server.poll() is None:
                     if server_status() == "ready":
-                        print(f"트랙아웃을 시작했습니다. {LOCAL_URL}\n종료하려면 이 창에서 Ctrl+C를 누르세요.", flush=True)
-                        webbrowser.open(LOCAL_URL)
+                        print(f"트랙아웃을 시작했습니다. {PAGES_URL}\n종료하려면 이 창에서 Ctrl+C를 누르세요.", flush=True)
+                        webbrowser.open(PAGES_URL)
                         return server.wait()
                     time.sleep(0.25)
                 raise RuntimeError("트랙아웃 서버를 시작하지 못했습니다. 위의 오류를 확인해 주세요.")
