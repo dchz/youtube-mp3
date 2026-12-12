@@ -176,9 +176,12 @@ def convert_audio(video_id: str, destination: str) -> str:
             raise HTTPException(503, "변환 서버에 yt-dlp가 준비되지 않았어요.")
         if "this live event will begin" in error or "this video is live" in error:
             raise HTTPException(422, LIVE_ERROR)
-        if "confirm you're not a bot" in error or "http error 429" in error:
-            logger.warning("YouTube restricted the conversion server's requests")
-            raise HTTPException(502, "유튜브가 변환 서버의 요청을 제한하고 있어요. 잠시 후 다시 시도해 주세요.")
+        if "confirm you're not a bot" in error:
+            logger.warning("YouTube required bot verification for the conversion request")
+            raise HTTPException(502, "유튜브가 변환 서버에 봇 확인을 요구해 오디오를 가져오지 못했어요.")
+        if "http error 429" in error:
+            logger.warning("YouTube returned HTTP 429 while retrieving audio")
+            raise HTTPException(502, "유튜브가 요청량을 제한하고 있어요. 잠시 후 다시 시도해 주세요.")
         logger.warning("YouTube audio conversion failed (status %s)", process.returncode)
         raise HTTPException(502, SOURCE_ERROR)
 
