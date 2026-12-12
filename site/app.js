@@ -1,5 +1,6 @@
 const form = document.querySelector('#converter-form');
 const urlInput = document.querySelector('#video-url');
+const bitrateSelect = document.querySelector('#bitrate');
 const pasteButton = document.querySelector('#paste-button');
 const convertButton = document.querySelector('#convert-button');
 const buttonLabel = document.querySelector('#button-label');
@@ -66,6 +67,7 @@ function setStatus(message, announceOnly = false) {
 
 function setPending(isPending) {
   urlInput.readOnly = isPending;
+  if (bitrateSelect) bitrateSelect.disabled = isPending;
   pasteButton.disabled = isPending;
   convertButton.disabled = isPending;
   convertButton.toggleAttribute('data-loading', isPending);
@@ -123,12 +125,20 @@ function getFileName(disposition, videoId) {
 }
 
 urlInput.addEventListener('input', resetFeedback);
+bitrateSelect?.addEventListener('change', resetFeedback);
 
 if (usesLocalApi) localNote.hidden = false;
 
 if (location.origin === localOrigin) {
-  const videoId = new URLSearchParams(location.search).get('video') ?? '';
-  if (videoIdPattern.test(videoId)) urlInput.value = getWatchUrl(videoId);
+  const params = new URLSearchParams(location.search);
+  const videoId = params.get('video') ?? '';
+  if (videoIdPattern.test(videoId)) {
+    urlInput.value = getWatchUrl(videoId);
+    const bitrate = params.get('bitrate');
+    if (bitrateSelect && Array.from(bitrateSelect.options).some(option => option.value === bitrate)) {
+      bitrateSelect.value = bitrate;
+    }
+  }
 }
 
 if (navigator.clipboard?.readText) {
@@ -172,6 +182,7 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
+  const bitrate = Number(bitrateSelect?.value ?? 192);
   setPending(true);
   setStatus('오디오를 가져와 변환하고 있어요. 영상 길이에 따라 시간이 걸릴 수 있어요.');
 
@@ -179,7 +190,7 @@ form.addEventListener('submit', async (event) => {
     const response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: getWatchUrl(videoId) }),
+      body: JSON.stringify({ url: getWatchUrl(videoId), bitrate }),
       ...(usesLocalApi && { targetAddressSpace: 'loopback', redirect: 'error' }),
     });
 
@@ -190,6 +201,13 @@ form.addEventListener('submit', async (event) => {
 
     if (!/^audio\/mpeg(?:\s*;|$)/i.test(response.headers.get('Content-Type') ?? '')) {
       errorMessage.textContent = '변환 서버에서 MP3 파일을 받지 못했어요.';
+      return;
+    }
+
+    const resultBitrate = response.headers.get('X-MP3-Bitrate') ?? '192';
+    if (resultBitrate !== String(bitrate)) {
+      await response.body?.cancel().catch(() => {});
+      errorMessage.textContent = '지금 실행 중인 서버가 이 음질을 지원하지 않아요. 최신 트랙아웃으로 다시 실행해 주세요.';
       return;
     }
 
@@ -212,6 +230,7 @@ form.addEventListener('submit', async (event) => {
       errorMessage.textContent = '이 PC의 변환 서버에 연결하지 못했어요. 트랙아웃을 실행하고 브라우저에서 PC 연결 권한을 허용해 주세요.';
       const fallbackUrl = new URL('/', localOrigin);
       fallbackUrl.searchParams.set('video', videoId);
+      fallbackUrl.searchParams.set('bitrate', String(bitrate));
       localFallback.href = fallbackUrl.href;
       localFallback.hidden = false;
     } else {

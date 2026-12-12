@@ -30,6 +30,8 @@ def positive_setting(name: str, default: int) -> int:
 MAX_DURATION_SECONDS = positive_setting("MAX_DURATION_SECONDS", 900)
 MAX_CONCURRENT_JOBS = positive_setting("MAX_CONCURRENT_JOBS", 2)
 CONVERSION_TIMEOUT_SECONDS = positive_setting("CONVERSION_TIMEOUT_SECONDS", 110)
+DEFAULT_MP3_BITRATE = 192
+MP3_BITRATES = (192, 256, 320)
 PERSONAL_MODE = os.getenv("TRACKOUT_PERSONAL_MODE") == "1"
 LOCAL_ORIGIN = "http://127.0.0.1:8787"
 ALLOWED_ORIGINS = [
@@ -121,7 +123,7 @@ def terminate_process_tree(process: subprocess.Popen) -> None:
     process.wait()
 
 
-def convert_audio(video_id: str, destination: str) -> str:
+def convert_audio(video_id: str, destination: str, bitrate: int = DEFAULT_MP3_BITRATE) -> str:
     if not all(shutil.which(executable) for executable in ("ffmpeg", "ffprobe", "node")):
         raise HTTPException(503, "변환 서버에 FFmpeg 또는 Node.js가 준비되지 않았어요.")
 
@@ -137,9 +139,12 @@ def convert_audio(video_id: str, destination: str) -> str:
         " & live_status != is_upcoming & live_status != post_live",
         "--format", "bestaudio[protocol=https]/worst[protocol=https]",
         "--max-filesize", "64M", "--extract-audio", "--audio-format", "mp3",
-        "--audio-quality", "192K", "--output", "audio.%(ext)s",
-        "--", f"https://www.youtube.com/watch?v={video_id}",
+        "--audio-quality", f"{bitrate}K", "--output", "audio.%(ext)s",
     ]
+    if bitrate > DEFAULT_MP3_BITRATE:
+        # High MP3 bitrates require an MPEG-1 sample rate, even for low-rate inputs.
+        command.extend(["--postprocessor-args", "ExtractAudio+ffmpeg_o:-ar 48000"])
+    command.extend(["--", f"https://www.youtube.com/watch?v={video_id}"])
 
     try:
         with subprocess.Popen(
@@ -202,13 +207,17 @@ def finish_job(directory: tempfile.TemporaryDirectory | None) -> None:
 
 
 class TemporaryDownload(FileResponse):
-    def __init__(self, directory: tempfile.TemporaryDirectory, filename: str) -> None:
+    def __init__(self, directory: tempfile.TemporaryDirectory, filename: str, bitrate: int) -> None:
         self.directory = directory
         super().__init__(
             Path(directory.name) / "audio.mp3",
             media_type="audio/mpeg",
             filename=filename,
-            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "X-MP3-Bitrate": str(bitrate),
+            },
         )
 
     async def __call__(self, scope, receive, send) -> None:
@@ -243,6 +252,9 @@ async def convert(request: Request) -> FileResponse:
     if not isinstance(data, dict) or not isinstance(data.get("url"), str):
         raise HTTPException(422, INPUT_ERROR)
     video_id = youtube_video_id(data["url"])
+    bitrate = data.get("bitrate", DEFAULT_MP3_BITRATE)
+    if type(bitrate) is not int or bitrate not in MP3_BITRATES:
+        raise HTTPException(422, "MP3 음질은 192, 256, 320 kbps 중 하나로 선택해 주세요.")
 
     if not jobs.acquire(blocking=False):
         raise HTTPException(503, "다른 파일을 변환 중이에요. 잠시 후 다시 시도해 주세요.")
@@ -250,8 +262,8 @@ async def convert(request: Request) -> FileResponse:
     directory = None
     try:
         directory = tempfile.TemporaryDirectory(prefix="youtube-mp3-")
-        filename = await run_in_threadpool(convert_audio, video_id, directory.name)
-        return TemporaryDownload(directory, filename)
+        filename = await run_in_threadpool(convert_audio, video_id, directory.name, bitrate)
+        return TemporaryDownload(directory, filename, bitrate)
     except BaseException:
         finish_job(directory)
         raise
@@ -271,5 +283,5 @@ app = CORSMiddleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_methods=["POST"],
     allow_headers=["Content-Type"],
-    expose_headers=["Content-Disposition"],
+    expose_headers=["Content-Disposition", "X-MP3-Bitrate"],
 )

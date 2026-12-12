@@ -1,11 +1,11 @@
 # 트랙아웃
 
-유튜브 공유 링크에서 오디오를 추출해 192 kbps MP3 파일로 저장합니다. 일반 영상, Shorts, 라이브 다시보기 링크를 지원합니다. 다운로드와 변환이 허용된 영상에 사용하세요. [YouTube 이용약관](https://www.youtube.com/t/terms?gl=KR)
+유튜브 공유 링크에서 오디오를 추출해 192·256·320 kbps MP3 파일로 저장합니다. 일반 영상, Shorts, 라이브 다시보기 링크를 지원합니다. 다운로드와 변환이 허용된 영상에 사용하세요. [YouTube 이용약관](https://www.youtube.com/t/terms?gl=KR)
 
 ## Windows에서 시작
 
 1. ZIP을 풀고 `youtube-mp3` 폴더의 **`start-trackout.cmd`**를 더블클릭합니다. 처음 실행할 때 필요한 Python 패키지를 설치합니다. Python 3.11 이상, Node.js 22 이상, FFmpeg와 FFprobe가 `PATH`에 있어야 합니다.
-2. 열린 화면에서 유튜브 링크를 붙여넣고 **MP3로 변환**을 누릅니다. 변환이 끝나면 MP3가 다운로드됩니다. [이 PC의 트랙아웃](http://127.0.0.1:8787/)
+2. 열린 화면에서 유튜브 링크를 붙여넣고 **MP3 음질**을 고른 다음 **MP3로 변환**을 누릅니다. 기본값은 192 kbps입니다. 변환이 끝나면 MP3가 다운로드됩니다. [이 PC의 트랙아웃](http://127.0.0.1:8787/)
 3. [GitHub Pages 주소](https://dchz.github.io/youtube-mp3/)를 즐겨찾기해도 됩니다. 처음 변환할 때 브라우저가 이 PC의 변환 서버에 연결할 권한을 요청하면 허용합니다. 연결에 실패하면 화면의 **이 PC에서 직접 열기**를 눌러 링크가 입력된 로컬 화면에서 변환할 수 있습니다. [Chrome 로컬 연결 안내](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access)
 
 사용하는 동안 시작 창을 열어 두세요. `Ctrl+C`로 종료할 수 있습니다. 변환 서버는 `127.0.0.1:8787`에서 이 PC의 연결만 받습니다. 변환 파일은 다운로드 응답을 보낸 뒤 임시 폴더에서 삭제합니다.
